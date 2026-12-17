@@ -49,10 +49,14 @@ func TestNewTestCmd(t *testing.T) {
 // useValidConfig points cfgFile at a minimal config that passes validation.
 func useValidConfig(t *testing.T) {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "component-config.yml")
+	dir := t.TempDir()
+	featuresDir := filepath.Join(dir, "test", "component", "features")
+	require.NoError(t, os.MkdirAll(featuresDir, 0o755))
+	path := filepath.Join(dir, "component-config.yml")
 	require.NoError(t, os.WriteFile(path, []byte("version: v1\n"+
 		"app-technology: generic\n"+
-		"test-launcher: test-launcher-back\n"), 0o600))
+		"test-launcher: test-launcher-back\n"+
+		"test-config:\n  features-path: "+featuresDir+"\n"), 0o600))
 	cfgFile = &path
 	t.Cleanup(func() { cfgFile = nil })
 }
@@ -132,7 +136,10 @@ func TestPrintResult_NilSafe(t *testing.T) {
 
 func writePortsConfig(t *testing.T, envValue string) {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "component-config.yml")
+	dir := t.TempDir()
+	featuresDir := filepath.Join(dir, "test", "component", "features")
+	require.NoError(t, os.MkdirAll(featuresDir, 0o755))
+	path := filepath.Join(dir, "component-config.yml")
 	content := `version: v1
 app-technology: generic
 test-launcher: test-launcher-back
@@ -142,6 +149,8 @@ app-config:
   host-port: auto
   environment:
     DB_PORT: "` + envValue + `"
+test-config:
+  features-path: ` + featuresDir + `
 third-party:
   mocks: [postgresql]
   mock-config:
@@ -215,4 +224,53 @@ func TestRunTest_TagsOverrideConfig(t *testing.T) {
 
 	require.NoError(t, runTest(cmd, nil))
 	assert.Equal(t, "@smoke", got.TestConfig.Tags)
+}
+
+func TestRunTest_MissingDefaultFeaturesFails(t *testing.T) {
+	dir := t.TempDir()
+	orig, err := os.Getwd()
+	require.NoError(t, err)
+	require.NoError(t, os.Chdir(dir))
+	t.Cleanup(func() { _ = os.Chdir(orig) })
+
+	path := filepath.Join(dir, "component-config.yml")
+	require.NoError(t, os.WriteFile(path, []byte("version: v1\n"+
+		"app-technology: generic\n"+
+		"test-launcher: test-launcher-back\n"), 0o600))
+	cfgFile = &path
+	t.Cleanup(func() { cfgFile = nil })
+
+	fp := &fakePipeline{}
+	injectPipeline(t, fp)
+
+	err = runTest(nil, nil)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "test-config.features-path does not exist: test/component/features")
+	assert.False(t, fp.called)
+}
+
+func TestRunTest_DefaultFeaturesPathSucceeds(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "test", "component", "features"), 0o755))
+	orig, err := os.Getwd()
+	require.NoError(t, err)
+	require.NoError(t, os.Chdir(dir))
+	t.Cleanup(func() { _ = os.Chdir(orig) })
+
+	path := filepath.Join(dir, "component-config.yml")
+	require.NoError(t, os.WriteFile(path, []byte("version: v1\n"+
+		"app-technology: generic\n"+
+		"test-launcher: test-launcher-back\n"), 0o600))
+	cfgFile = &path
+	t.Cleanup(func() { cfgFile = nil })
+
+	fp := &fakePipeline{result: &orchestrator.Result{
+		MocksStarted: true,
+		AppStarted:   true,
+		Test:         &plugin.TestResult{Total: 1, Passed: 1},
+	}}
+	injectPipeline(t, fp)
+
+	require.NoError(t, runTest(nil, nil))
+	assert.True(t, fp.called)
 }

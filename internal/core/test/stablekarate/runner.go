@@ -19,6 +19,7 @@ import (
 
 	"github.com/oswaldom-code/gtool/internal/infra/docker"
 	"github.com/oswaldom-code/gtool/internal/infra/termout"
+	"github.com/oswaldom-code/gtool/pkg/config"
 	gtErrors "github.com/oswaldom-code/gtool/pkg/errors"
 )
 
@@ -33,8 +34,8 @@ const (
 	featuresTarget = "/app/features"
 	reportsTarget  = "/app/target/karate-reports"
 
-	defaultFeaturesPath = "test/component/features"
-	defaultReportsPath  = "test/component/reports"
+	defaultFeaturesPath = config.DefaultFeaturesPath
+	defaultReportsPath  = config.DefaultReportsPath
 
 	summaryFile = "karate-summary.html"
 )

@@ -141,8 +141,7 @@ func (k *KarateRunner) chownToUser(ctx context.Context, reportsAbs string) {
 func (k *KarateRunner) Run(ctx context.Context, cfg *config.Config) (*plugin.TestResult, error) {
 	tc := cfg.TestConfig
 	if tc.FeaturesPath == "" {
-		return nil, gtErrors.New(gtErrors.ErrConfigInvalid,
-			"test-config.features-path is required: without features nothing would be tested")
+		tc.FeaturesPath = config.DefaultFeaturesPath
 	}
 
 	mounts, err := k.buildMounts(tc)
@@ -226,6 +225,10 @@ func (k *KarateRunner) buildMounts(tc config.TestConfig) ([]docker.Mount, error)
 	featuresAbs, err := filepath.Abs(tc.FeaturesPath)
 	if err != nil {
 		return nil, gtErrors.Wrap(err, gtErrors.ErrTestFailed, "invalid features-path")
+	}
+	if info, err := os.Stat(featuresAbs); err != nil || !info.IsDir() {
+		return nil, gtErrors.New(gtErrors.ErrConfigInvalid,
+			fmt.Sprintf("test-config.features-path does not exist: %s", tc.FeaturesPath))
 	}
 	mounts := []docker.Mount{
 		{Type: "bind", Source: featuresAbs, Target: featuresTarget, ReadOnly: true},

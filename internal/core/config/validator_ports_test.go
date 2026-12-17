@@ -17,6 +17,7 @@ var _ = Describe("Validator app-config.host-port", func() {
 		cfg.TestLauncher = "test-launcher-back"
 		cfg.AppConfig.DockerImage = "app:1"
 		cfg.AppConfig.Port = 8080
+		cfg.TestConfig.FeaturesPath = GinkgoT().TempDir()
 	})
 
 	DescribeTable("accepts",
@@ -53,6 +54,7 @@ var _ = Describe("Validator app-config.health-path", func() {
 		cfg.AppTechnology = "generic"
 		cfg.TestLauncher = "test-launcher-back"
 		cfg.AppConfig.DockerImage = "app:1"
+		cfg.TestConfig.FeaturesPath = GinkgoT().TempDir()
 
 		cfg.AppConfig.HealthPath = "/health"
 		Expect(config.NewValidator().Validate(cfg)).To(Succeed())
@@ -72,6 +74,7 @@ var _ = Describe("Validator mock-config", func() {
 		cfg.AppTechnology = "generic"
 		cfg.TestLauncher = "test-launcher-back"
 		cfg.AppConfig.DockerImage = "app:1"
+		cfg.TestConfig.FeaturesPath = GinkgoT().TempDir()
 		cfg.ThirdParty.Mocks = []string{"kafka", "postgresql"}
 	})
 
@@ -127,6 +130,7 @@ var _ = Describe("Validator unimplemented values", func() {
 		cfg := pkgConfig.DefaultConfig()
 		cfg.AppTechnology = "nodejs"
 		cfg.TestLauncher = "test-launcher-front"
+		cfg.TestConfig.FeaturesPath = GinkgoT().TempDir()
 
 		err := config.NewValidator().Validate(cfg)
 
@@ -139,6 +143,43 @@ var _ = Describe("Validator unimplemented values", func() {
 		cfg := pkgConfig.DefaultConfig()
 		cfg.AppTechnology = "golang"
 		cfg.TestLauncher = "test-launcher-back"
+		cfg.TestConfig.FeaturesPath = GinkgoT().TempDir()
 		Expect(config.NewValidator().Validate(cfg)).To(Succeed())
+	})
+})
+
+var _ = Describe("Validator test-config", func() {
+	var cfg *pkgConfig.Config
+
+	BeforeEach(func() {
+		cfg = pkgConfig.DefaultConfig()
+		cfg.AppTechnology = "golang"
+		cfg.TestLauncher = "test-launcher-back"
+	})
+
+	It("accepts when features-path exists", func() {
+		cfg.TestConfig.FeaturesPath = GinkgoT().TempDir()
+		Expect(config.NewValidator().Validate(cfg)).To(Succeed())
+	})
+
+	It("rejects when features-path does not exist and checkPaths is true", func() {
+		cfg.TestConfig.FeaturesPath = "/nonexistent/path/features"
+		err := config.NewValidator().Validate(cfg)
+		Expect(err).To(HaveOccurred())
+		Expect(err.Error()).To(ContainSubstring("test-config.features-path does not exist"))
+	})
+
+	It("skips path existence check when checkPaths is false", func() {
+		cfg.TestConfig.FeaturesPath = "/nonexistent/path/features"
+		v := config.NewValidator()
+		v.SetCheckPaths(false)
+		Expect(v.Validate(cfg)).To(Succeed())
+	})
+
+	It("defaults to DefaultFeaturesPath when features-path is empty", func() {
+		cfg.TestConfig.FeaturesPath = ""
+		v := config.NewValidator()
+		v.SetCheckPaths(false)
+		Expect(v.Validate(cfg)).To(Succeed())
 	})
 })

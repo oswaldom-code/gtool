@@ -148,7 +148,9 @@ func TestKarateRunner_NoChownWithoutReports(t *testing.T) {
 	d := &fakeDocker{exitCode: 0}
 	r := NewKarateRunner(d, "", nil)
 
-	_, err := r.Run(context.Background(), cfgWithFeatures(t))
+	cfg := cfgWithFeatures(t)
+	cfg.TestConfig.ReportsPath = ""
+	_, err := r.Run(context.Background(), cfg)
 	require.NoError(t, err)
 
 	assert.Len(t, d.createdAll, 1, "only the launcher container")

@@ -59,6 +59,32 @@ func TestConfigValidate_ReturnsValidationError(t *testing.T) {
 }
 
 func TestConfigValidate_Valid(t *testing.T) {
-	cmd := newConfigValidateCmd(writeConfig(t, minimal))
+	dir := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "test", "component", "features"), 0o755))
+	orig, err := os.Getwd()
+	require.NoError(t, err)
+	require.NoError(t, os.Chdir(dir))
+	t.Cleanup(func() { _ = os.Chdir(orig) })
+
+	path := filepath.Join(dir, "component-config.yml")
+	require.NoError(t, os.WriteFile(path, []byte(minimal), 0o600))
+
+	cmd := newConfigValidateCmd(&path)
 	assert.NoError(t, cmd.RunE(cmd, nil))
+}
+
+func TestConfigValidate_MissingDefaultFeaturesFails(t *testing.T) {
+	dir := t.TempDir()
+	orig, err := os.Getwd()
+	require.NoError(t, err)
+	require.NoError(t, os.Chdir(dir))
+	t.Cleanup(func() { _ = os.Chdir(orig) })
+
+	path := filepath.Join(dir, "component-config.yml")
+	require.NoError(t, os.WriteFile(path, []byte(minimal), 0o600))
+
+	cmd := newConfigValidateCmd(&path)
+	err = cmd.RunE(cmd, nil)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "test-config.features-path does not exist: test/component/features")
 }

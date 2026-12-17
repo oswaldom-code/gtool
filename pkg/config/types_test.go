@@ -12,6 +12,8 @@ func TestDefaultConfig(t *testing.T) {
 
 	assert.NotNil(t, cfg)
 	assert.Equal(t, "v1", cfg.Version)
+	assert.Equal(t, DefaultFeaturesPath, cfg.TestConfig.FeaturesPath)
+	assert.Equal(t, DefaultReportsPath, cfg.TestConfig.ReportsPath)
 	assert.True(t, cfg.Orchestration.ParallelMocks)
 	assert.Equal(t, 180*time.Second, cfg.Orchestration.StartupTimeout)
 	assert.Equal(t, 3*time.Second, cfg.Orchestration.HealthCheckInterval)

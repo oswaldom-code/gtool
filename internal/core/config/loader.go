@@ -93,6 +93,13 @@ func (l *Loader) Load(path string) (*config.Config, error) {
 		}
 	}
 
+	if cfg.TestConfig.FeaturesPath == "" {
+		cfg.TestConfig.FeaturesPath = config.DefaultFeaturesPath
+	}
+	if cfg.TestConfig.ReportsPath == "" {
+		cfg.TestConfig.ReportsPath = config.DefaultReportsPath
+	}
+
 	l.applyEnvOverrides(cfg)
 
 	return cfg, nil

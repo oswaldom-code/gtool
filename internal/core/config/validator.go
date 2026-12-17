@@ -151,11 +151,14 @@ func (v *Validator) validateAppConfig(cfg *config.Config) error {
 func (v *Validator) validateTestConfig(cfg *config.Config) error {
 	testCfg := cfg.TestConfig
 
+	featuresPath := testCfg.FeaturesPath
+	if featuresPath == "" {
+		featuresPath = config.DefaultFeaturesPath
+	}
+
 	if v.checkPaths {
-		if testCfg.FeaturesPath != "" {
-			if _, err := os.Stat(testCfg.FeaturesPath); os.IsNotExist(err) {
-				return gtErrors.New(gtErrors.ErrConfigInvalid, fmt.Sprintf("test-config.features-path does not exist: %s", testCfg.FeaturesPath))
-			}
+		if _, err := os.Stat(featuresPath); os.IsNotExist(err) {
+			return gtErrors.New(gtErrors.ErrConfigInvalid, fmt.Sprintf("test-config.features-path does not exist: %s", featuresPath))
 		}
 	}
 

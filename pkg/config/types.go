@@ -143,9 +143,20 @@ type StressThresholds struct {
 	ThroughputPlateauTolerance float64 `yaml:"throughput-plateau-tolerance" json:"throughput-plateau-tolerance"`
 }
 
+const (
+	// DefaultFeaturesPath is the default location of Karate .feature files.
+	DefaultFeaturesPath = "test/component/features"
+	// DefaultReportsPath is the default location for Karate test reports.
+	DefaultReportsPath = "test/component/reports"
+)
+
 func DefaultConfig() *Config {
 	return &Config{
 		Version: "v1",
+		TestConfig: TestConfig{
+			FeaturesPath: DefaultFeaturesPath,
+			ReportsPath:  DefaultReportsPath,
+		},
 		Orchestration: OrchestrationConfig{
 			ParallelMocks:       true,
 			StartupTimeout:      180 * time.Second,

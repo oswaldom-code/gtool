@@ -260,6 +260,7 @@ stress-config:
 		BeforeEach(func() {
 			cfg.AppTechnology = "generic"
 			cfg.TestLauncher = "test-launcher-back"
+			cfg.TestConfig.FeaturesPath = GinkgoT().TempDir()
 		})
 
 		It("passes when stress-config is valid", func() {
